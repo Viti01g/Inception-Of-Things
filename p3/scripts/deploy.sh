@@ -65,6 +65,6 @@ else
     git add p3/confs/deployment.yaml
     git commit -m "Update application to $TARGET_VERSION"
     echo "Ejecutando git push..."
-    git push origin p3
+    git push origin main
     echo "¡Cambios empujados a GitHub! Argo CD comenzará la sincronización."
 fi
