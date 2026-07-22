@@ -6,8 +6,8 @@ Vagrant.configure("2") do |config|
     s.vm.hostname = "vruiz-goS"
 
     s.vm.provider "virtualbox" do |v|
-      v.memory = 1024
-      v.cpus = 1
+      v.memory = 2048
+      v.cpus = 2
       v.name = "vruiz-goS-p2"
     end
 
