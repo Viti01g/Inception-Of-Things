@@ -17,7 +17,7 @@ spec:
                 name: wil-playground
                 port:
                   number: 80
-    - host: 192.168.56.110
+    - host: app.local
       http:
         paths:
           - path: /
