@@ -8,11 +8,11 @@ spec:
   project: default
   source:
     # Repositorio público donde vive la configuración de esta práctica.
-    repoURL: https://github.com/Viti01g/Inception-Of-Things.git
+    repoURL: https://github.com/FedeDiazDev/manifests-iot.git
     # HEAD permite que Argo CD siga la rama principal sin fijar un commit concreto.
     targetRevision: HEAD
-    # Argo CD sincroniza el directorio que contiene los manifests del juego.
-    path: p3/confs
+    # Argo CD sincroniza el directorio raíz que contiene el deployment.yaml.
+    path: .
   destination:
     # El cluster local de k3d se expone como Kubernetes interno.
     server: https://kubernetes.default.svc

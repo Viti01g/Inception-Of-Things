@@ -14,7 +14,7 @@ fi
 CLUSTER_NAME="iot-cluster"
 ARGOCD_NAMESPACE="argocd"
 DEV_NAMESPACE="dev"
-GITHUB_REPO="https://github.com/Viti01g/Inception-Of-Things.git"
+GITHUB_REPO="https://github.com/FedeDiazDev/manifests-iot.git"
 # Determinar directorio de instalación (preferir /usr/local/bin si es escribible, si no $HOME/bin)
 if [ -w "/usr/local/bin" ]; then
     INSTALL_DIR="/usr/local/bin"
@@ -102,6 +102,9 @@ if [ -f "$APP_MANIFEST" ]; then
     echo "Aplicando Application de Argo CD para sincronizar con GitHub..."
     kubectl apply -f "$APP_MANIFEST"
     echo "Application creado. Argo CD comenzará a sincronizar automáticamente."
+    
+    echo "Aplicando Service e Ingress locales para la aplicación..."
+    kubectl apply -f "${SCRIPT_DIR}/../confs/service.yaml" -f "${SCRIPT_DIR}/../confs/ingress.yaml"
 else
     echo "ADVERTENCIA: No se encontró $APP_MANIFEST" >&2
 fi

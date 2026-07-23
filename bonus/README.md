@@ -1,43 +1,110 @@
-# Bonus: GitLab local para Argo CD (P3)
+# Parte Bonus: GitLab + Argo CD en Kubernetes (GitOps Local)
 
-Este directorio contiene scripts y configuraciones para desplegar una instancia
-local de GitLab en el clúster creado en la parte 3 (K3d) y configurar Argo CD
-para usarla como repositorio de configuración.
+Esta guía explica **qué hace** y **cómo usar** la parte bonus del proyecto *Inception-of-Things*, la cual integra una instancia de **GitLab Community Edition (CE)** completamente local dentro del clúster de K3d, conectada con **Argo CD** para realizar todo el flujo de GitOps de forma autónoma y sin dependencias externas.
 
-IMPORTANTE: El chart oficial de GitLab es pesado y necesita recursos. Ejecuta
-estos scripts en una máquina con suficiente memoria y CPU (>= 4 CPU, >= 8GB RAM
-recomendado). Puede tardar varios minutos.
+---
 
-Pasos rápidos (si tu entorno permite instalar Helm/GitLab):
+## 🚀 Requisitos y Configuración de Recursos
+> [!IMPORTANT]
+> **Recursos de Hardware**
+> Debido a que GitLab y Argo CD se ejecutan simultáneamente en el clúster local, la máquina virtual de Vagrant ha sido configurada con **4096 MB (4GB) de RAM** y **2 vCPUs**. Asegúrate de disponer de estos recursos en tu host antes de ejecutar `vagrant up`.
 
-1. Desde la máquina con `k3d` y `kubectl` funcionando, y si quieres intentar
-   GitLab via Helm, ejecutar:
+---
 
-```bash
-cd bonus
-./scripts/install_gitlab.sh
-```
+## 💻 Flujo de Trabajo y Comandos del Makefile
 
-Fallback (recomendado en entornos restringidos / aulas): desplegar una instancia
-ligera de Gitea (no requiere instalar nada en el host, solo `kubectl`):
+### 1. Levantar y Configurar el Entorno
+Ejecuta el aprovisionamiento de Vagrant o ejecuta el setup directamente en la máquina virtual:
 
 ```bash
-cd bonus
-./scripts/install_gitea.sh
+make setup
 ```
+* **¿Qué hace?**:
+  1. Crea el clúster de K3d (`iot-cluster`) con puertos expuestos para la aplicación y GitLab.
+  2. Crea los namespaces `argocd`, `dev` (para la app) y `gitlab` (para GitLab).
+  3. Instala Argo CD oficial en su namespace.
+  4. Despliega GitLab CE mediante un manifiesto Kubernetes optimizado (gitlab.yaml) con configuraciones de memoria reducidas (Puma en Single Mode y monitorización desactivada).
+  5. Realiza un Healthcheck esperando a que GitLab esté 100% disponible.
+  6. Genera un Personal Access Token (PAT) programático para el administrador `root`.
+  7. Crea el repositorio `inception-of-things` a través de la API REST de GitLab.
+  8. Añade el remoto `local-gitlab` a tu repositorio local en la VM y empuja las ramas.
+  9. Despliega la aplicación de Argo CD apuntando al repositorio local de GitLab.
 
-2. Accede a Gitea en `http://localhost:30080` (o la IP/NodePort de tu VM). Crea
-   un usuario y un repositorio público. Sube la carpeta `p3/confs` a ese repo.
+* **Resultado**: Al finalizar, imprimirá las credenciales de acceso de Argo CD y GitLab.
 
-3. Aplica la `Application` de Argo CD que apunta a Gitea (edita `confs/argocd-application-gitea.yaml` para poner la URL real del repo):
+---
+
+### 2. Recuperación de Credenciales
+Si necesitas recordar las credenciales de acceso de las interfaces:
 
 ```bash
-kubectl apply -f confs/argocd-application-gitea.yaml -n argocd
+make password
 ```
+* **¿Qué hace?**: Imprime las credenciales por defecto de administrador tanto para Argo CD como para el GitLab local.
 
-Notas:
-- GitLab es la opción pedida en el subject, pero suele ser pesado y requiere Helm
-  y recursos. En aulas restringidas donde no puedes instalar paquetes en el host,
-  `Gitea` es una alternativa práctica y funcional para el flujo Git → Argo CD.
-- Si más adelante puedes usar Helm, el script `install_gitlab.sh` intenta
-  apoyar la instalación (requiere conexión a Internet y recursos suficientes).
+---
+
+### 3. Acceso a la Interfaz de Argo CD
+Para abrir el panel de control gráfico de Argo CD:
+
+```bash
+make port-forward
+```
+* **¿Qué hace?**: Levanta un reenvío de puertos a la interfaz web de Argo CD.
+* **Acceso**: Abre en tu navegador `https://localhost:8081` (inicia sesión con `admin` y la contraseña recuperada).
+
+---
+
+### 4. Consultar el Estado del Clúster
+Verifica si todos los servicios y Pods están en ejecución:
+
+```bash
+make status
+```
+* **¿Qué hace?**: Muestra de forma detallada todos los Pods, Ingress y Services en los namespaces `dev`, `argocd` y `gitlab`.
+
+---
+
+### 5. Probar la Aplicación
+Verifica qué versión de la aplicación responde en este momento:
+
+```bash
+make test
+```
+* **¿Qué hace?**: Envía un `curl` al puerto expuesto `8888` e imprime la versión activa de la app (`v1` o `v2`).
+
+---
+
+### 6. Demostración de GitOps (Cambio de Versión Local)
+Durante la evaluación, demuestra la sincronización automática a través de GitLab:
+
+```bash
+make deploy
+```
+* **¿Qué hace?**:
+  1. Alterna el tag de la imagen de la aplicación (`v1` <-> `v2`) en `bonus/confs/deployment.yaml`.
+  2. Realiza un `git commit` de forma automática.
+  3. Empuja los cambios al remoto `local-gitlab` (nuestro GitLab local dentro del clúster).
+  4. Argo CD detectará los cambios aplicados en GitLab a través del DNS interno y los sincronizará de inmediato.
+
+---
+
+### 7. Limpieza Total
+Elimina el clúster y libera los recursos del sistema:
+
+```bash
+make clean
+```
+* **¿Qué hace?**: Borra completamente el clúster de K3d y todos sus volúmenes de almacenamiento asociados.
+
+---
+
+## 🌐 Direcciones y Credenciales de Acceso
+
+* **GitLab CE Web UI**: `http://gitlab.local:8888`
+  * **Usuario**: `root`
+  * **Contraseña**: `Password123!`
+* **Argo CD Web UI**: `https://localhost:8081` (requiere `make port-forward` activo)
+  * **Usuario**: `admin`
+  * **Contraseña**: (Obtenida con `make password`)
+* **Aplicación en Producción**: `http://localhost:8888` (o `http://127.0.0.1:8888`)

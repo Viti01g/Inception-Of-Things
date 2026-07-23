@@ -56,15 +56,29 @@ grep "image: wil42/playground" "$DEPLOYMENT_FILE"
 # Intentar subir el cambio a GitHub automáticamente para disparar Argo CD
 echo ""
 echo "=== Actualizando en GitHub (GitOps) ==="
-cd "${SCRIPT_DIR}/../.."
 
-# Verificar si hay cambios en git
-if git diff --quiet p3/confs/deployment.yaml; then
-    echo "No hay cambios locales en deployment.yaml detectados por git."
+# Creamos un directorio temporal para clonar el repositorio de manifiestos
+TEMP_DIR=$(mktemp -d)
+echo "Clonando repositorio de manifiestos..."
+git clone https://github.com/FedeDiazDev/manifests-iot.git "$TEMP_DIR"
+
+# Copiamos el archivo deployment.yaml actualizado al repo clonado
+cp "$DEPLOYMENT_FILE" "$TEMP_DIR/deployment.yaml"
+
+cd "$TEMP_DIR"
+
+# Verificar si hay cambios reales en el archivo clonado
+if git diff --quiet deployment.yaml; then
+    echo "No hay cambios en deployment.yaml con respecto al repositorio remoto."
 else
-    git add p3/confs/deployment.yaml
+    git config --local user.name "Vagrant Root" 2>/dev/null || true
+    git config --local user.email "vagrant@example.com" 2>/dev/null || true
+    git add deployment.yaml
     git commit -m "Update application to $TARGET_VERSION"
-    echo "Ejecutando git push..."
+    echo "Ejecutando git push a manifests-iot..."
     git push origin main
     echo "¡Cambios empujados a GitHub! Argo CD comenzará la sincronización."
 fi
+
+# Limpieza
+rm -rf "$TEMP_DIR"
