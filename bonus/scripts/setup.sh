@@ -92,9 +92,14 @@ done
 echo "Instalando Argo CD..."
 kubectl apply --server-side -n "$ARGOCD_NAMESPACE" -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
-# 9. Instalar GitLab usando el manifiesto directo
-echo "Instalando GitLab CE mediante manifiesto Kubernetes..."
-kubectl apply -f "${SCRIPT_DIR}/../confs/gitlab.yaml" --namespace "$GITLAB_NAMESPACE"
+# 9. Instalar GitLab usando Kustomize con secretGenerator
+echo "Instalando GitLab CE mediante Kustomize..."
+ENV_FILE="${SCRIPT_DIR}/../confs/gitlab/.env-gitlab"
+if [ ! -f "$ENV_FILE" ]; then
+    echo "Creando archivo .env-gitlab con contraseña predeterminada..."
+    echo "root-password=Password123!" > "$ENV_FILE"
+fi
+kubectl apply -k "${SCRIPT_DIR}/../confs/gitlab"
 
 # 10. Esperar a que el deployment de Argo CD y GitLab estén listos
 echo "Esperando a que el deployment de Argo CD esté disponible..."
